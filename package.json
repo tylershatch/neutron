@@ -1,0 +1,27 @@
+{
+  "name": "neutron",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "scripts": {
+    "build": "tsx scripts/build.ts",
+    "wire": "tsx scripts/build.ts && tsx scripts/install.ts"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.28.0",
+    "@babel/preset-typescript": "^7.27.1",
+    "@opencode-ai/plugin": "^1.18.3",
+    "@opencode-ai/sdk": "^1.18.3",
+    "@opentui/core": "^0.4.5",
+    "@opentui/keymap": "^0.4.5",
+    "@opentui/solid": "^0.4.5",
+    "@types/babel__core": "^7.20.5",
+    "@types/bun": "^1.3.14",
+    "@types/node": "^25.9.1",
+    "babel-preset-solid": "^1.9.12",
+    "esbuild": "~0.28.0",
+    "solid-js": "~1.9.12",
+    "tsx": "^4.22.3",
+    "typescript": "^5.9.3"
+  }
+}
