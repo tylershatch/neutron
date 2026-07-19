@@ -101,25 +101,11 @@ function openDeleteConfirm(state: NeutronState, sessionId: string, title: string
       <DialogConfirm
         title="Delete session?"
         message={`Permanently delete "${title}" and all its messages. This cannot be undone.`}
-        onConfirm={() => { void confirmDelete(state, sessionId) }}
+        onConfirm={() => { void state.deleteSession(sessionId) }}
         onCancel={() => state.api.ui.dialog.clear()}
       />
     ),
   )
-}
-
-async function confirmDelete(state: NeutronState, sessionId: string): Promise<void> {
-  try {
-    await state.api.client.session.delete({ sessionID: sessionId })
-  } catch (err: unknown) {
-    state.api.ui.toast({
-      variant: "error",
-      title: "Delete failed",
-      message: err instanceof Error ? err.message : String(err),
-    })
-  } finally {
-    state.api.ui.dialog.clear()
-  }
 }
 
 function SidebarRoot(props: { state: NeutronState; ctx: TuiSlotContext; slotProps: { session_id: string } }) {

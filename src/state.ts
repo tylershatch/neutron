@@ -140,6 +140,28 @@ export class NeutronState {
     }
   }
 
+  async deleteSession(sessionId: string): Promise<void> {
+    if (this.currentSessionID() === sessionId) {
+      const successor = this.topLevelSessions().find((session) => session.id !== sessionId)
+      if (successor) {
+        this.api.route.navigate("session", { sessionID: successor.id })
+      } else {
+        this.api.route.navigate("home")
+      }
+    }
+    try {
+      await this.api.client.session.delete({ sessionID: sessionId })
+    } catch (err: unknown) {
+      this.api.ui.toast({
+        variant: "error",
+        title: "Delete failed",
+        message: err instanceof Error ? err.message : String(err),
+      })
+    } finally {
+      this.api.ui.dialog.clear()
+    }
+  }
+
   async fetchSessionTree(rootSessionId: string): Promise<void> {
     this.treeLog.info("fetchSessionTree start", { rootSessionId })
     const queue: string[] = [rootSessionId]

@@ -1,6 +1,14 @@
 /** @jsxImportSource @opentui/solid */
 import { test, expect } from "bun:test"
 import { mountSidebar, aSession, fakeTheme, fakeApi } from "./helpers.js"
+import { NeutronState } from "../src/state.js"
+
+function stateWith(sessions, routeCurrent) {
+  const api = fakeApi({ sessions, routeCurrent })
+  const state = new NeutronState(api)
+  for (const session of sessions) state.handleSessionCreated({ properties: { info: session } })
+  return { state, api }
+}
 
 test("top-level session with children renders collapsed bullet", async () => {
   const parent = aSession({ id: "p1", title: "Parent session", cost: 1.0 })
@@ -123,3 +131,45 @@ test("busy session is rendered with warning-colored label", async () => {
 function findRowContaining(frame: string, needle: string): string | undefined {
   return frame.split("\n").find((row) => row.includes(needle))
 }
+
+test("deleting the current session navigates to the most recent other top-level session before delete", async () => {
+  const current = aSession({ id: "current", title: "Current", updated: 300 })
+  const older = aSession({ id: "older", title: "Older", updated: 100 })
+  const newer = aSession({ id: "newer", title: "Newer", updated: 200 })
+  const { state, api } = stateWith(
+    [current, older, newer],
+    { name: "session", params: { sessionID: "current" } },
+  )
+
+  await state.deleteSession("current")
+
+  expect(api.spies.navigations).toEqual([{ name: "session", params: { sessionID: "newer" } }])
+  expect(api.spies.sessionDeletes).toEqual([{ sessionID: "current" }])
+})
+
+test("deleting the current session with no other sessions navigates home before delete", async () => {
+  const only = aSession({ id: "only", title: "Only" })
+  const { state, api } = stateWith(
+    [only],
+    { name: "session", params: { sessionID: "only" } },
+  )
+
+  await state.deleteSession("only")
+
+  expect(api.spies.navigations).toEqual([{ name: "home" }])
+  expect(api.spies.sessionDeletes).toEqual([{ sessionID: "only" }])
+})
+
+test("deleting a non-current session does not navigate", async () => {
+  const current = aSession({ id: "current", title: "Current" })
+  const other = aSession({ id: "other", title: "Other" })
+  const { state, api } = stateWith(
+    [current, other],
+    { name: "session", params: { sessionID: "current" } },
+  )
+
+  await state.deleteSession("other")
+
+  expect(api.spies.navigations).toEqual([])
+  expect(api.spies.sessionDeletes).toEqual([{ sessionID: "other" }])
+})
