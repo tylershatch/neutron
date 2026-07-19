@@ -1,7 +1,7 @@
 import { appendFileSync, mkdirSync } from "node:fs"
 import { dirname } from "node:path"
 
-const LOG_PATH = "/pulsar/.pulsar/logs/neutron-plugin.jsonl"
+const LOG_PATH = "/pulsar/logs/neutron-plugin.jsonl"
 
 type LogLevel = "info" | "warn" | "error"
 
