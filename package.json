@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "build": "tsx scripts/build.ts",
-    "wire": "tsx scripts/build.ts && tsx scripts/install.ts"
+    "wire": "tsx scripts/build.ts && tsx scripts/install.ts",
+    "test": "bun test"
   },
   "devDependencies": {
     "@babel/core": "^7.28.0",

@@ -1,44 +1,22 @@
 import type { TuiPlugin, TuiPluginModule } from "@opencode-ai/plugin/tui"
-import { setApiRef } from "./api.js"
-import {
-  refreshSessions,
-  handleSessionCreated,
-  handleSessionUpdated,
-  handleSessionDeleted,
-} from "./state.js"
-import {
-  handleSessionCreated as handleTreeSessionCreated,
-  handleSessionUpdated as handleTreeSessionUpdated,
-  handleSessionDeleted as handleTreeSessionDeleted,
-  handleSessionStatus,
-} from "./session-tree.js"
-import { sidebar_content } from "./sidebar.js"
-import { guard } from "./error.js"
+import { NeutronState } from "./state.js"
+import { makeSidebarSlot } from "./sidebar.js"
 import { createLogger } from "./log.js"
 
 const log = createLogger("tui")
 
 const tui: TuiPlugin = async (api) => {
-  setApiRef(api)
+  const state = new NeutronState(api)
 
-  const on = (name: Parameters<typeof api.event.on>[0], handler: any) =>
-    api.event.on(name, guard(handler))
+  const on = (name: Parameters<typeof api.event.on>[0], handler: (event: any) => void) =>
+    api.event.on(name, state.guard(handler))
 
-  const unsubCreated = on("session.created", (event: any) => {
-    handleTreeSessionCreated(event)
-    handleSessionCreated(event)
-  })
-  const unsubUpdated = on("session.updated", (event: any) => {
-    handleTreeSessionUpdated(event)
-    handleSessionUpdated(event)
-  })
-  const unsubDeleted = on("session.deleted", (event: any) => {
-    handleTreeSessionDeleted(event)
-    handleSessionDeleted(event)
-  })
-  const unsubStatus = on("session.status", handleSessionStatus)
+  const unsubCreated = on("session.created", (event) => state.handleSessionCreated(event))
+  const unsubUpdated = on("session.updated", (event) => state.handleSessionUpdated(event))
+  const unsubDeleted = on("session.deleted", (event) => state.handleSessionDeleted(event))
+  const unsubStatus = on("session.status", (event) => state.handleSessionStatus(event))
 
-  guard(refreshSessions)()
+  void state.guard(state.refreshSessions.bind(state))()
 
   // v1.18.3 slot validator requires `typeof plugin.id === "string"` but the
   // installed type says `id?: never`. Type/runtime drift from the v1.15.10 →
@@ -46,7 +24,7 @@ const tui: TuiPlugin = async (api) => {
   api.slots.register({
     id: "neutron.sidebar",
     order: 50,
-    slots: { sidebar_content },
+    slots: { sidebar_content: makeSidebarSlot(state) as any },
   } as any)
 
   api.lifecycle.onDispose(() => {
