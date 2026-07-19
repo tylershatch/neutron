@@ -22,11 +22,17 @@ import {
 } from "./utils.js"
 import { guard } from "./error.js"
 import { apiRef } from "./api.js"
+import {
+  displayNames,
+  ensureDisplayNamesLoaded,
+  setDisplayName,
+  clearDisplayName,
+} from "./display-names.js"
 
 const TITLE_FALLBACK_MAX = 48
 const COLLAPSE_KV_KEY = "neutron.collapsed-sessions"
-const RENAME_GLYPH = " [✎]"
-const DELETE_GLYPH = " [✕]"
+const RENAME_GLYPH = "[✎] "
+const DELETE_GLYPH = "[✕] "
 const INDENT_COLS_PER_DEPTH = 2
 
 const [collapsedSet, setCollapsedSet] = createSignal<Set<string>>(new Set())
@@ -34,6 +40,8 @@ const fetchedSessions = new Set<string>()
 let collapsedLoaded = false
 
 function topLevelTitle(session: any): string {
+  const overlay = displayNames().get(session.id)
+  if (overlay) return truncate(overlay, TITLE_FALLBACK_MAX)
   const title = session?.title?.trim()
   if (title && !title.startsWith("New session")) {
     return truncate(title, TITLE_FALLBACK_MAX)
@@ -117,14 +125,15 @@ function handleRenameClick(event: any, session: any): void {
   openRenameDialog(session.id, session?.title ?? "")
 }
 
-function openRenameDialog(sessionId: string, currentTitle: string): void {
+function openRenameDialog(sessionId: string, fallbackTitle: string): void {
+  const current = displayNames().get(sessionId) ?? fallbackTitle
   const DialogPrompt = apiRef.ui.DialogPrompt
   apiRef.ui.dialog.replace(
     () => (
       <DialogPrompt
         title="Rename session"
         placeholder="Session title"
-        value={currentTitle}
+        value={current}
         onConfirm={(value: string) => { void submitRename(sessionId, value) }}
         onCancel={() => apiRef.ui.dialog.clear()}
       />
@@ -132,23 +141,14 @@ function openRenameDialog(sessionId: string, currentTitle: string): void {
   )
 }
 
-async function submitRename(sessionId: string, title: string): Promise<void> {
+function submitRename(sessionId: string, title: string): void {
   const trimmed = title.trim()
-  if (!trimmed) {
-    apiRef.ui.dialog.clear()
-    return
+  if (trimmed) {
+    setDisplayName(sessionId, trimmed)
+  } else {
+    clearDisplayName(sessionId)
   }
-  try {
-    await apiRef.client.session.update({ sessionID: sessionId, title: trimmed })
-  } catch (err: unknown) {
-    apiRef.ui.toast({
-      variant: "error",
-      title: "Rename failed",
-      message: err instanceof Error ? err.message : String(err),
-    })
-  } finally {
-    apiRef.ui.dialog.clear()
-  }
+  apiRef.ui.dialog.clear()
 }
 
 function handleDeleteClick(event: any, session: any): void {
@@ -189,6 +189,7 @@ export function sidebar_content(
   _props: { session_id: string },
 ) {
   ensureCollapsedLoaded()
+  ensureDisplayNamesLoaded()
   const theme = () => ctx.theme.current
   const list = createMemo(() => topLevelSessions())
   const ready = createMemo(() => initialized() || list().length > 0)
@@ -289,12 +290,6 @@ function SessionTree(props: {
           onMouseUp={bulletMouseUp}
         />
         <text content={indent} />
-        <text
-          content={label()}
-          fg={busy() ? theme().warning : theme().text}
-        />
-        <box flexGrow={1} />
-        <text content={formatCost(cost())} fg={theme().textMuted} />
         {isTopLevel && (
           <text
             content={RENAME_GLYPH}
@@ -309,6 +304,12 @@ function SessionTree(props: {
             onMouseUp={deleteMouseUp}
           />
         )}
+        <text
+          content={label()}
+          fg={busy() ? theme().warning : theme().text}
+        />
+        <box flexGrow={1} />
+        <text content={formatCost(cost())} fg={theme().textMuted} />
       </box>
       <Show when={hasChildren() && (!isTopLevel || !collapsed())}>
         <For each={childIds()}>
