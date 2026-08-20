@@ -126,7 +126,7 @@ export class NeutronState {
   async refreshSessions(): Promise<void> {
     if (!this.api?.client) return
     try {
-      const result = await this.api.client.session.list({ signal: this.api.lifecycle.signal })
+      const result = await this.api.client.session.list(undefined, { signal: this.api.lifecycle.signal })
       const list = (result.data ?? []) as Session[]
       this.setSessions(list)
       this.markInitialized()
