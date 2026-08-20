@@ -6,8 +6,13 @@ const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url))
 const PLUGIN_DIR = dirname(SCRIPT_DIR)
 const BUNDLE = join(PLUGIN_DIR, "dist", "index.js")
 
+// OPENCODE_CONFIG_DIR (set by the pulsar COI profile) points opencode's config
+// dir at the durable workspace mount; honor it so wire writes tui.json where
+// launched opencode instances actually read it. Falls back to XDG for bare host
+// usage.
+const configDirOverride = process.env.OPENCODE_CONFIG_DIR
 const configHome = process.env.XDG_CONFIG_HOME || join(process.env.HOME ?? "/home/code", ".config")
-const CONFIG_DIR = join(configHome, "opencode")
+const CONFIG_DIR = configDirOverride ?? join(configHome, "opencode")
 const TUI_CONFIG = join(CONFIG_DIR, "tui.json")
 const SERVER_PLUGIN_DIR = join(CONFIG_DIR, "plugin")
 
